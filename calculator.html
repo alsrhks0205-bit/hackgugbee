@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101522">
+  <title>HackGugBee | Calculator</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
+      color: #f4f6fb; font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: radial-gradient(ellipse at top, #263654 0%, #111827 48%, #090d16 100%);
+    }
+    .app { width: min(390px, 100%); }
+    .brand { display:flex; align-items:center; justify-content:space-between; margin:0 4px 16px; }
+    .brand strong { letter-spacing:.4px; font-size:15px; }
+    .brand span { color:#91a0bb; font-size:12px; }
+    .calculator {
+      padding: 20px; border:1px solid #ffffff18; border-radius:25px;
+      background:linear-gradient(145deg,#1c2638ee,#101827f5);
+      box-shadow:0 28px 80px #0008, inset 0 1px #ffffff12;
+    }
+    .screen { min-height:132px; display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-end; padding:12px 5px 22px; overflow:hidden; }
+    #history { min-height:24px; color:#8998b2; font-size:14px; overflow-wrap:anywhere; }
+    #display { width:100%; text-align:right; font-size:clamp(36px,10vw,52px); line-height:1.15; font-weight:600; letter-spacing:-2px; overflow-wrap:anywhere; }
+    .keys { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+    button {
+      min-width:0; height:66px; border:1px solid #ffffff0c; border-radius:17px;
+      background:#ffffff0c; color:#f4f6fb; font-size:21px; font-weight:550;
+      cursor:pointer; transition:transform .12s, background .12s; user-select:none;
+    }
+    button:hover { background:#ffffff1b; }
+    button:active { transform:scale(.95); }
+    .utility { color:#a9c5ff; background:#7da5ff18; }
+    .operator { color:#80e2ff; background:#54c9ee18; }
+    .equals { color:#08121d; background:linear-gradient(135deg,#69e3f5,#8daaff); font-size:25px; }
+    .equals:hover { background:linear-gradient(135deg,#8aeeff,#a7bbff); }
+    .zero { grid-column:span 2; }
+    .footer { text-align:center; color:#74829a; font-size:11px; margin-top:17px; }
+    @media(max-height:700px) { button{height:58px}.screen{min-height:105px} }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="brand"><strong>◈ HACKGUGBEE</strong><span>TOOLS / CALCULATOR</span></div>
+    <section class="calculator" aria-label="계산기">
+      <div class="screen">
+        <div id="history" aria-live="polite"></div>
+        <div id="display" aria-live="polite">0</div>
+      </div>
+      <div class="keys">
+        <button class="utility" data-action="clear">AC</button>
+        <button class="utility" data-action="sign">±</button>
+        <button class="utility" data-action="percent">%</button>
+        <button class="operator" data-op="÷">÷</button>
+
+        <button data-num="7">7</button><button data-num="8">8</button><button data-num="9">9</button>
+        <button class="operator" data-op="×">×</button>
+
+        <button data-num="4">4</button><button data-num="5">5</button><button data-num="6">6</button>
+        <button class="operator" data-op="−">−</button>
+
+        <button data-num="1">1</button><button data-num="2">2</button><button data-num="3">3</button>
+        <button class="operator" data-op="+">+</button>
+
+        <button class="zero" data-num="0">0</button><button data-action="decimal">.</button>
+        <button class="equals" data-action="equals">=</button>
+      </div>
+    </section>
+    <div class="footer">HACKGUGBEE · SIMPLE / FAST / CLEAN</div>
+  </main>
+  <script>
+    const display = document.getElementById('display');
+    const history = document.getElementById('history');
+    let current = '0', previous = null, operator = null, waiting = false;
+    const render = () => { display.textContent = current; };
+    const format = n => {
+      if (!Number.isFinite(n)) return '오류';
+      return String(Number.parseFloat(n.toPrecision(12)));
+    };
+    function inputNumber(n) {
+      if (current === '오류' || waiting) { current = n; waiting = false; }
+      else if (current === '0') current = n;
+      else if (current.replace('-', '').length < 15) current += n;
+      render();
+    }
+    function chooseOperator(op) {
+      if (current === '오류') return;
+      const value = Number(current);
+      if (operator && !waiting) calculate();
+      previous = Number(current); operator = op; waiting = true;
+      history.textContent = current + ' ' + op; 
+    }
+    function calculate() {
+      if (operator === null || previous === null) return;
+      const a = previous, b = Number(current);
+      let result;
+      if (operator === '+') result = a + b;
+      if (operator === '−') result = a - b;
+      if (operator === '×') result = a * b;
+      if (operator === '÷') result = b === 0 ? NaN : a / b;
+      history.textContent = format(a) + ' ' + operator + ' ' + format(b) + ' =';
+      current = format(result); previous = null; operator = null; waiting = true; render();
+    }
+    function clearAll() { current='0'; previous=null; operator=null; waiting=false; history.textContent=''; render(); }
+    function action(name) {
+      if (name === 'clear') clearAll();
+      if (name === 'equals') calculate();
+      if (name === 'decimal' && current !== '오류') {
+        if (waiting) { current='0.'; waiting=false; }
+        else if (!current.includes('.')) current += '.';
+        render();
+      }
+      if (name === 'sign' && current !== '오류') { current = format(-Number(current)); render(); }
+      if (name === 'percent' && current !== '오류') { current = format(Number(current)/100); render(); }
+    }
+    document.querySelector('.keys').addEventListener('click', e => {
+      const btn = e.target.closest('button'); if (!btn) return;
+      if (btn.dataset.num !== undefined) inputNumber(btn.dataset.num);
+      if (btn.dataset.op) chooseOperator(btn.dataset.op);
+      if (btn.dataset.action) action(btn.dataset.action);
+    });
+    document.addEventListener('keydown', e => {
+      if (/^[0-9]$/.test(e.key)) inputNumber(e.key);
+      else if (e.key === '.') action('decimal');
+      else if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); action('equals'); }
+      else if (e.key === 'Escape' || e.key === 'Delete') clearAll();
+      else if (e.key === 'Backspace') { current = current.length > 1 ? current.slice(0,-1) : '0'; render(); }
+      else if (e.key === '+') chooseOperator('+');
+      else if (e.key === '-') chooseOperator('−');
+      else if (e.key === '*') chooseOperator('×');
+      else if (e.key === '/') { e.preventDefault(); chooseOperator('÷'); }
+      else if (e.key === '%') action('percent');
+    });
+    render();
+  </script>
+</body>
+</html>
